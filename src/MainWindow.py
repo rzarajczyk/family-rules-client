@@ -8,17 +8,22 @@ from permissions import Permissions
 from AppDb import App
 from translations import tr
 
-from PySide6.QtWidgets import QMainWindow, QTableWidgetItem, QHeaderView
+from PySide6.QtWidgets import QMainWindow, QPushButton, QTableWidgetItem, QHeaderView
 from PySide6.QtGui import QIcon, QPixmap
 from PySide6.QtCore import Qt
 
 
 class MainWindow(QMainWindow):
-    def __init__(self):
+    def __init__(self, disable_action=None):
         super().__init__()
         self.ui = Ui_MainWindow()
         self.ui.setupUi(self)
         self.permissions = Permissions.instance()
+
+        if disable_action is not None:
+            button = QPushButton(tr("Disable FamilyRules"), self)
+            button.clicked.connect(disable_action)
+            self.ui.verticalLayout.addWidget(button, alignment=Qt.AlignmentFlag.AlignRight)
 
         self.ui.label_2.linkActivated.connect(self.open_family_rules_website)
 

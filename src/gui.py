@@ -9,6 +9,7 @@ from PySide6.QtGui import QIcon, QAction
 from PySide6.QtWidgets import QApplication, QSystemTrayIcon, QMenu, QMainWindow, QMessageBox
 
 from Basedir import Basedir
+from AutorunWithAutorespawn import AutorunWithAutorespawn
 from MultiMonitorBlockScreenManager import MultiMonitorBlockScreenManager
 from CountDownWindow import CountDownWindow
 from Installer import Installer, RegisterInstanceStatus
@@ -184,8 +185,9 @@ class Gui:
         self.app.setQuitOnLastWindowClosed(False)
 
         # self.top_wight_window = TopRightWindow()
-        self.block_access_window = MultiMonitorBlockScreenManager()
-        self.main_window = MainWindow()
+        disable_action = self.disable_application if get_os() == OperatingSystem.WINDOWS else None
+        self.block_access_window = MultiMonitorBlockScreenManager(disable_action)
+        self.main_window = MainWindow(disable_action)
         self.settings_window = SettingsWindow()
         self.count_down_window = CountDownWindow()
 
@@ -270,6 +272,15 @@ class Gui:
         self.dont_gc += [
             tray_icon, tray_menu, uptime_timer, report_timer, launcher_timer, uptime_db
         ]
+
+    def disable_application(self):
+        logging.info("Disabling FamilyRules and removing autostart")
+        self.count_down_window.stop_reset()
+        self.block_access_window.hide()
+        if is_dist():
+            AutorunWithAutorespawn.instance().uninstall()
+        # A legacy APP_DISABLED report can arrive before the Qt event loop starts.
+        QTimer.singleShot(0, self.app.quit)
 
     def run(self):
         return self.app.exec()

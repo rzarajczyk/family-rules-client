@@ -1,17 +1,19 @@
 import logging
 
 from PySide6.QtCore import Qt, QTimer
-from PySide6.QtWidgets import QWidget, QApplication
+from PySide6.QtWidgets import QPushButton, QWidget
 
 from gen.BlockScreen import Ui_BlockScreen
 from GuiHelper import GuiHelper
+from translations import tr
 
 
 class MultiMonitorBlockScreenManager:
     """Manages blocking windows across all monitors"""
     
-    def __init__(self):
+    def __init__(self, disable_action=None):
         self.guihelper = GuiHelper.instance()
+        self.disable_action = disable_action
         self.blocking_windows = []
         self._fullscreen_check_counter = 0
         self.stay_on_top_timer = None
@@ -23,7 +25,7 @@ class MultiMonitorBlockScreenManager:
         
         # Create new windows for all monitors
         self.blocking_windows = self.guihelper.create_multi_monitor_blocking_windows(
-            SingleMonitorBlockScreenWindow
+            SingleMonitorBlockScreenWindow, self.disable_action
         )
         
         # Setup timer for all windows
@@ -99,7 +101,7 @@ class MultiMonitorBlockScreenManager:
 class SingleMonitorBlockScreenWindow(QWidget):
     """A single blocking window for one monitor - simplified version of BlockScreenWindow"""
     
-    def __init__(self):
+    def __init__(self, disable_action=None):
         super().__init__()
         self.ui = Ui_BlockScreen()
         self.ui.setupUi(self)
@@ -126,6 +128,14 @@ class SingleMonitorBlockScreenWindow(QWidget):
         
         # Ensure the entire window has a black background
         self.setStyleSheet("background-color: black;")
+
+        if disable_action is not None:
+            button = QPushButton(tr("Disable FamilyRules"), self)
+            button.setStyleSheet("color: white; border: 1px solid white; padding: 8px;")
+            button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+            button.clicked.connect(disable_action)
+            self.ui.gridLayout.setRowStretch(0, 1)
+            self.ui.gridLayout.addWidget(button, 1, 0, alignment=Qt.AlignmentFlag.AlignRight)
         
         # Timer to ensure window stays on top
         self.stay_on_top_timer = QTimer()

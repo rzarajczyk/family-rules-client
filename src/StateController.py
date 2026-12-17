@@ -1,20 +1,20 @@
 import logging
-import sys
 
 from gui import Gui
 from CountDownWindow import CountDownState
 from osutils import get_os, OperatingSystem
-from AutorunWithAutorespawn import AutorunWithAutorespawn
 
 
 class State:
     def __init__(self, json):
         self.device_state: str = json['deviceState']
         self.device_state_countdown: int = 0
-        if self.device_state == "LOCKED_WITH_COUNTDOWN":
-            self.device_state = "LOCKED"
+        if self.device_state == "LOCKED":
+            self.device_state = "FULL_DEVICE_BLOCK"
+        elif self.device_state in ("FULL_DEVICE_BLOCK_WITH_TIMEOUT", "LOCKED_WITH_COUNTDOWN"):
+            self.device_state = "FULL_DEVICE_BLOCK"
             self.device_state_countdown = 60
-        if self.device_state == "LOGGED_OUT_WITH_COUNTDOWN":
+        elif self.device_state == "LOGGED_OUT_WITH_COUNTDOWN":
             self.device_state = "LOGGED_OUT"
             self.device_state_countdown = 60
 
@@ -42,8 +42,8 @@ class StateController:
             case "ACTIVE":
                 self.gui.count_down_window.stop_reset()
                 self.gui.block_access_window.hide()
-            case "LOCKED":
-                if self.gui.count_down_window.state.value == CountDownState.IN_PROGRESS.value and self.gui.count_down_window.name != "LOCKED":
+            case "FULL_DEVICE_BLOCK":
+                if self.gui.count_down_window.state.value == CountDownState.IN_PROGRESS.value and self.gui.count_down_window.name != "FULL_DEVICE_BLOCK":
                     self.gui.count_down_window.stop_reset()
 
                 def lock():
@@ -53,7 +53,7 @@ class StateController:
                 if self.gui.count_down_window.state.value == CountDownState.NOT_STARTED.value:
                     self.gui.count_down_window.start(
                         initial_amount_seconds=self.state.device_state_countdown,
-                        name="LOCKED",
+                        name="FULL_DEVICE_BLOCK",
                         onTimeout=lock)
             case "LOGGED_OUT":
                 if self.gui.count_down_window.state.value == CountDownState.IN_PROGRESS.value and self.gui.count_down_window.name != "LOGGED_OUT":
@@ -71,9 +71,7 @@ class StateController:
                 elif self.gui.count_down_window.state.value == CountDownState.DONE.value:
                     self.__logout()
             case "APP_DISABLED":
-                logging.warning("Received state APP_DISABLED: uninstalling autorun and closing the app!")
-                AutorunWithAutorespawn.instance().uninstall()
-                sys.exit(0)
+                self.gui.disable_application()
             case _:
                 logging.error(f"unsupported state: {state.device_state} - the app will be ACTIVE")
                 self.gui.count_down_window.stop_reset()
